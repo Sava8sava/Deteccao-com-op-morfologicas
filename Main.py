@@ -44,7 +44,7 @@ class Pipeline:
         self.morph_images = self.morphology_pipeline(self.binary_images,morp_map,kernel)
         if not self.binary_images:
             return
-        
+         
         #TODO:fica faltando só a parte da classificação,pra isso eu tenho que descobrir a melhor pipeline de operações 
     def get_image_list(self,path_to_images : str):
         try: 
@@ -89,15 +89,15 @@ class Pipeline:
     
     def pre_process(self,image_list,images_path_list):
         pro_images = []
-        CONTRAST_LIMIT = 2.0
+        CONTRAST_LIMIT = 5.0
         #CLAHE (Contrast Limited Adaptive Histogram Equalization).
         #calcula o contraste local durante a equalização 
         clahe = cv2.createCLAHE(clipLimit=CONTRAST_LIMIT,tileGridSize=(8,8))
         try:
             for i,image in enumerate(image_list):
                 #fullpath = os.path.join(self.pro_path,self.images_path_list[i])
-                processed_image = clahe.apply(image)
-
+                processed_image = cv2.GaussianBlur(image,(11,11),1)
+                processed_image = clahe.apply(processed_image)
                 if processed_image is not None:
                     pro_images.append(processed_image)
                 else:
@@ -112,11 +112,7 @@ class Pipeline:
         binary_images = [] 
         try:
             for image in images:
-                bin_image = cv2.adaptiveThreshold(image,
-                                                  255,
-                                                  cv2.ADAPTIVE_THRESH_MEAN_C,
-                                                  cv2.THRESH_BINARY,
-                                                  51,5)
+                _,bin_image = cv2.threshold(image,0,255,cv2.THRESH_BINARY_INV+cv2.THRESH_OTSU)
                 if bin_image is not None:
                     binary_images.append(bin_image)
                 else:
@@ -150,11 +146,12 @@ class Pipeline:
 
         except Exception as e:
             print("erro ao aplicar transformações morfologicas")
-
+    
 if __name__ == "__main__":
     path = "Imagens/imagens_originais"
     pre_processed_path = "Imagens/processadas"
-    kernel = cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(5,5))
-    map = "CCC"
+    kernel = cv2.getStructuringElement(cv2.MORPH_RECT,(3,3))
+    map = "EC"
     data = Pipeline(path,pre_processed_path,map,kernel)
     data.visualization(data.morph_images) 
+ 
