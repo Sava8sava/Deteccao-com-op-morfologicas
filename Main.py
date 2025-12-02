@@ -1,6 +1,9 @@
 import os 
 import cv2
+from cv2.gapi import threshold
 import numpy as np 
+import pytesseract
+import re
 
 '''
     Mapa de transformações morfologicas:
@@ -8,11 +11,11 @@ import numpy as np
     D = Dilatação 
     O = abertura 
     C = fechamento
+    B = Blackhat
 '''
 
 class Pipeline: 
-    def __init__(self,path_to_images : str,processed_ipath : str, morp_map : str ,kernel):
-        
+    def __init__(self,path_to_images : str,morp_map,kernel): 
         #caminho para a images
         self.base_path = path_to_images
         self.images_path_list = self.get_image_list(path_to_images)
@@ -24,28 +27,30 @@ class Pipeline:
         self.image_list = self.open_images(self.images_path_list)
         if not self.image_list:
             return 
-                
         
-        #pre-processamento
-        self.pro_path = processed_ipath 
-        self.processed_images = []
-        self.processed_images = self.pre_process(self.image_list,self.images_path_list)
-        if not self.processed_images:
+        self.prebinary = []
+        self.prebinary = self.morphology_pipeline(self.image_list,"B",kernel)
+        if not self.prebinary:
+            return
+
+        self.pre = self.pre_process(self.prebinary,self.images_path_list)
+        if not self.pre:
             return 
-       
-        #Segmentação 
-        self.binary_images = []
-        self.binary_images = self.limiarization(self.processed_images)
-        if not self.binary_images:
-            return
         
-        #operações morfologicas
-        self.morph_images = []
-        self.morph_images = self.morphology_pipeline(self.binary_images,morp_map,kernel)
+
+        self.binary_images = []
+        self.binary_images = self.limiarization(self.prebinary)
         if not self.binary_images:
-            return
-         
-        #TODO:fica faltando só a parte da classificação,pra isso eu tenho que descobrir a melhor pipeline de operações 
+            return 
+        
+        self.textos = []
+        T_config =r'-l por --oem 3 --psm 6'
+        for img in self.binary_images:
+            text = pytesseract.image_to_string(img, lang="por",config=T_config)
+            self.textos.append(text)
+
+
+
     def get_image_list(self,path_to_images : str):
         try: 
             return os.listdir(path_to_images)
@@ -82,22 +87,17 @@ class Pipeline:
             cv2.imshow(f"Imagem{i}",new_image)
             cv2.waitKey(0)
             cv2.destroyAllWindows()
-
-
-    def get_histograms(self):
-        pass 
-    
+      
     def pre_process(self,image_list,images_path_list):
         pro_images = []
-        CONTRAST_LIMIT = 5.0
+        CONTRAST_LIMIT = 1.5
         #CLAHE (Contrast Limited Adaptive Histogram Equalization).
         #calcula o contraste local durante a equalização 
-        clahe = cv2.createCLAHE(clipLimit=CONTRAST_LIMIT,tileGridSize=(8,8))
+        clahe = cv2.createCLAHE(clipLimit=CONTRAST_LIMIT,tileGridSize=(5,5))
         try:
             for i,image in enumerate(image_list):
-                #fullpath = os.path.join(self.pro_path,self.images_path_list[i])
-                processed_image = cv2.GaussianBlur(image,(11,11),1)
-                processed_image = clahe.apply(processed_image)
+                #fullpath = os.path.join(self.pro_path,self.images_path_list[i]) 
+                processed_image = clahe.apply(image)
                 if processed_image is not None:
                     pro_images.append(processed_image)
                 else:
@@ -107,12 +107,13 @@ class Pipeline:
 
         except Exception as e:
             print(f"Erro durante o pre-processamento:{e}")
-    
+
     def limiarization(self,images):
         binary_images = [] 
         try:
             for image in images:
-                _,bin_image = cv2.threshold(image,0,255,cv2.THRESH_BINARY_INV+cv2.THRESH_OTSU)
+                _,bin_image = cv2.threshold(image,0,255,cv2.THRESH_BINARY+cv2.THRESH_OTSU)
+                #bin_image = cv2.adaptiveThreshold(image,255,cv2.ADAPTIVE_THRESH_GAUSSIAN_C,cv2.THRESH_BINARY_INV,21,5)
                 if bin_image is not None:
                     binary_images.append(bin_image)
                 else:
@@ -136,6 +137,8 @@ class Pipeline:
                         image = cv2.morphologyEx(image, cv2.MORPH_OPEN,kernel)
                     elif op.upper() == "C":
                         image = cv2.morphologyEx(image, cv2.MORPH_CLOSE,kernel)
+                    elif op.upper() == "B":
+                        image = cv2.morphologyEx(image,cv2.MORPH_BLACKHAT,kernel)
                     else:
                         print("erro no mapa,nehuma operação passada")
                 if image is not None:
@@ -146,12 +149,14 @@ class Pipeline:
 
         except Exception as e:
             print("erro ao aplicar transformações morfologicas")
-    
+
 if __name__ == "__main__":
-    path = "Imagens/imagens_originais"
+    path = "Imagens/Textos"
     pre_processed_path = "Imagens/processadas"
-    kernel = cv2.getStructuringElement(cv2.MORPH_RECT,(3,3))
-    map = "EC"
-    data = Pipeline(path,pre_processed_path,map,kernel)
-    data.visualization(data.morph_images) 
+
+    kernel = cv2.getStructuringElement(cv2.MORPH_RECT,(5,5))
+    map = "" 
+    data = Pipeline(path,map,kernel)
+    #data.visualization(data.binary_images)
+
  
