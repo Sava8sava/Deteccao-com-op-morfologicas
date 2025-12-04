@@ -1,0 +1,226 @@
+
+\documentclass[12pt,a4paper]{article}
+
+% Pacotes básicos
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[brazil]{babel}
+\usepackage{graphicx}
+  \usepackage{caption}
+  \usepackage{float}
+  \usepackage{amsmath, amssymb}
+  \usepackage{hyperref}
+  \usepackage{geometry}
+  \usepackage{subcaption}
+  \geometry{a4paper, top=3cm, bottom=2.5cm, left=3cm, right=2.5cm}
+
+\begin{document}
+
+  % ---------- CAPA ----------
+  \begin{titlepage}
+      \centering
+      {\large \textbf{UNIVERSIDADE FEDERAL DO PIAUÍ} \par}
+      \vspace{0.3cm}
+      {\large CENTRO DE CIÊNCIAS DA NATUREZA \par}
+      \vspace{0.3cm}
+      {\large DISCIPLINA PROCESSAMENTO DIGITAL DE IMAGENS \par}
+      \vspace{0.3cm}
+      {\large BACHARELADO EM CIÊNCIA DA COMPUTAÇÃO \par}
+      \vspace{0.3cm}
+      {\large PROFESSOR KELSON ROMULO TEIXEIRA AIRES \par}
+      
+      \vspace {4cm} % ocupa espaço flexível até o centro
+      
+      {\large \textbf{FELIPE GABRIEL SOARES RODRIGUES} \par}
+      {\large \textbf{LUANDESON OLIVEIRA} \par}
+      \vspace{2cm}
+      
+      {\Large \textbf{TRABALHO FINAL} \par}
+      
+      \vspace{8cm} % empurra para baixo cidade e ano
+      
+      {\large TERESINA – PI \par}
+      {\large 2025 \par}
+  \end{titlepage}
+  % ---------- FIM CAPA ----------
+
+  \newpage
+
+  \tableofcontents
+  \newpage
+
+  \section{Introdução}
+  Com foco na Detecção e Análise de Objetos por meio de Técnicas Morfológicas, este relatório detalha o desenvolvimento, em Python e utilizando  a biblioteca OpenCV, de uma pipeline completa—que abrange pré-processamento, limiarização, operações morfológicas e contagem—para segmentar e  quantificar células em lâminas de sangue, escolhidas pela sua relativa facilidade de análise com o método proposto.
+  \section{Fundamentação Teórica}
+  \subsection{pré-processamento}
+  A fase de pré-processamento tem como função primordial otimizar a imagem de entrada, tornando-a mais adequada para a segmentação. Para tal, empregou-se o CLAHE (Contrast Limited Adaptive Histogram Equalization), uma técnica de equalização local que é essencial para intensificar o contraste e destacar as células. Adicionalmente, aplicou-se o Filtro Gaussiano (Gaussian Blur) para reduzir a presença de ruídos e suavizar a textura da imagem, melhorando a robustez dos passos de limiarização e morfologia.
+  \subsection{Limiarização}
+  Utilizou-se a limiarização para converter as imagens pré-processadas em um formato binário, isolando as células do fundo. Especificamente, a Limiarização de Otsu foi empregada por ser uma técnica robusta que calcula o limiar ótimo de forma automática, buscando a separação máxima entre as distribuições de foreground e background.
+  \subsection{Especificação de Histograma}
+  A especificação de histograma, ou matching, é um processo no qual uma imagem
+  tem seu histograma ajustado para se assemelhar ao histograma de outra imagem
+  de referência.
+  \subsection{Morfologia Matemática}
+  As operações morfológicas, baseadas em formas, são cruciais para o tratamento de imagens binárias, refinando a segmentação. Nesta implementação, utilizou-se a Erosão para remover pixels das fronteiras e separar objetos conectados, e a operação de Abertura(Erosão seguido de dilatação) para separar certas componentes 
+  \subsection{Analise de componentes e Contagem}
+  A etapa final do processamento consiste em isolar e contar as células segmentadas. Inicialmente, aplica-se o preenchimento de buracos para solidificar a área das células. Em seguida, após um refinamento morfológico opcional, as imagens são submetidas à contagem através do algoritmo de Componentes Conectados, que identifica e retorna o número total de células. 
+
+
+
+\section{Metodologia}
+  A implementação foi realizada em Python utilizando a biblioteca open-cv em um conjunto de 17 imagens ,seguindo o seguinte fluxograma:
+  \begin{itemize} 
+      \item \textbf{Carregamento das Imagens e Pré-processamento:} 
+      \begin{itemize}
+      \item \textbf{Equalização Adaptativa de Histograma com Limite de Contraste (CLAHE):} Esta técnica foi aplicada com um tamanho de kernel de \texttt{3x3} e um limite de contraste (\textit{clipLimit}) de \texttt{1.0}. O objetivo foi o aprimoramento do \textbf{contraste local}, permitindo que as células se destacassem mais nitidamente em relação ao fundo.
+      \item \textbf{Filtro Gaussiano (\textit{Gaussian Blur}):} Foi utilizado com um kernel de \texttt{3x3} e um sigma ($\sigma$) de \texttt{0.0} (o que permite ao OpenCV calcular o desvio padrão com base no tamanho do kernel). Esta operação visou a \textbf{remoção de ruídos} e o \textbf{suavizamento} de detalhes finos, preparando a imagem para a limiarização.
+      \end{itemize} 
+      \item \textbf{Limiarização e Morfologia:} 
+      \begin{itemize}
+        \item \textbf{Binarização de Otsu:} 
+    Utilizamos a técnica de \textbf{Limiarização de Otsu} (\texttt{cv2.THRESH\_OTSU}), um método automático fornecido pelo OpenCV. Ele calcula o limiar ideal que minimiza a variação da intensidade dos pixels entre os grupos de objeto e fundo. Além disso, o parâmetro \texttt{cv2.THRESH\_BINARY\_INV} foi aplicado para \textbf{inverter as cores}, garantindo que os objetos (células) fossem representados em branco e o fundo em preto, um formato preferencial para operações morfológicas subsequentes.
+        \item \textbf{Operações Morfológicas:} Após a binarização foram feitas operações de erosão e abertura usando um elemento estruturante elíptico 5x5 nas imagens visando separar algumas componetes, o processo no geral apresentou bons resultados, mas em algumas imagens as quais as celulas estavam muito sobrepostas o procedimento acabou não surtindo o efeito desejado, o que acabou afetando a contagem nesses casos.  
+      \end{itemize}
+
+      \item \textbf{Preenchimento de buracos e Contagem:} 
+      \begin{itemize}
+        \item \textbf{Preenchimento de Buracos (\textit{Hole Filling}):} 
+    Após a binarização e as operações morfológicas, algumas células podem apresentar áreas internas (núcleo) com intensidades diferentes, resultando em "buracos" (pixels escuros) após a binarização. Para contornar essa imperfeição, foi utilizada a função \textbf{Flood Fill} (\texttt{cv2.floodFill}), implementada de forma robusta.
+      \subitem \textit{Funcionamento do Hole Fill com Flood Fill:} A técnica de \texttt{floodFill} é usada indiretamente. O processo consiste em:
+      \begin{enumerate}
+        \item Inverter a imagem binária.
+        \item Aplicar o \texttt{floodFill} a partir de um pixel de borda (geralmente \texttt{(0, 0)}). Isso "inunda" de branco todo o fundo e o espaço externo da imagem. Os pixels que não são inundados são os \textbf{buracos internos} nas células.
+        \item Inverter o resultado para isolar apenas os buracos.
+        \item Aplicar uma operação \textbf{bitwise OR} na imagem binária original com a máscara dos buracos, preenchendo-os.
+      \end{enumerate}
+    Isso garante que a área de cada componente (célula) seja solidificada antes da contagem.
+ tagem objetos muito menores que a celula e algumas celulas cuja a maioria da area foi cortada no recorte da imagem  
+    
+      \item \textbf{Contagem Final de Componentes}
+      \begin{itemize}
+        \item \textbf{Contagem de Componentes Conectados (\texttt{cv2.connectedComponents}):} 
+    A etapa final do processamento utiliza a função \texttt{cv2.connectedComponents} do OpenCV para quantificar as células. Esta função examina a imagem binária e atribui um rótulo (\textit{label}) único a cada grupo de pixels conectados (cada célula segmentada). O número total de rótulos (\textit{labels}) corresponde, assim, ao número de objetos (células) identificados. 
+    
+      \item \textbf{Filtragem por Área Mínima:}
+      Para garantir a precisão da contagem, um \textbf{filtro de área mínima} é aplicado após a rotulação. Este filtro tem dois objetivos principais:
+        \begin{enumerate}
+          \item Eliminar **falsos positivos**, como pequenos ruídos residuais (objetos muito menores que uma célula), que poderiam ter sido rotulados como componentes.
+          \item Descartar células cuja área foi significativamente \textbf{cortada ou truncada} pelo limite da imagem original. Ao definir uma área mínima (\texttt{min\_area}), apenas os componentes que representam células íntegras ou majoritárias são incluídos na contagem final.
+        \end{enumerate}
+      \end{itemize}
+    \end{itemize}  
+  \end{itemize}
+      
+\section{Resultados}
+\label{sec:resultados}
+
+Esta seção apresenta os resultados visuais obtidos após a aplicação da pipeline de processamento descrita na Seção de Metodologia. Foram selecionadas três imagens representativas, classificadas como "Exemplo Bom", "Exemplo Médio" e "Exemplo Ruim", conforme mostra a Figura.
+\begin{figure}[H] % Use [H] para tentar forçar a figura a ficar aqui (requer \usepackage{float})
+    \centering
+    
+    \caption{Comparação da Pipeline: Imagem Original vs. Imagem Binarizada/Processada}
+    \label{fig:comparacao_pipeline}
+    
+    % --- Exemplo 1: Imagem 'exemplo_bom' ---
+    \begin{subfigure}[b]{0.49\textwidth} % 0.49\textwidth para deixar um pequeno espaço entre as colunas
+        \centering
+        \includegraphics[width=\textwidth]{figs/originais/exemplo_bom.png}
+        \caption{Imagem Original - Exemplo Bom}
+        \label{fig:original_bom}
+    \end{subfigure}
+    \hfill % Adiciona espaço horizontal entre as subfiguras
+    \begin{subfigure}[b]{0.49\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{figs/binarizados/exemplo_bom.png}
+        \caption{Imagem Processada - Exemplo Bom}
+        \label{fig:processada_bom}
+    \end{subfigure}
+    
+    \vspace{1em} % Espaço vertical entre as linhas do grid
+    
+    % --- Exemplo 2: Imagem 'exemplo_medio' ---
+    \begin{subfigure}[b]{0.49\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{figs/originais/exemplo_medio.png}
+        \caption{Imagem Original - Exemplo Médio}
+        \label{fig:original_medio}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[b]{0.49\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{figs/binarizados/exemplo_medio.png}
+        \caption{Imagem Processada - Exemplo Médio}
+        \label{fig:processada_medio}
+    \end{subfigure}
+    
+    \vspace{1em} % Espaço vertical entre as linhas do grid
+    
+    % --- Exemplo 3: Imagem 'exempo_ruim' ---
+    % ATENÇÃO: Corrigido o nome do arquivo original: "exempo_ruim.jpg"
+    \begin{subfigure}[b]{0.49\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{figs/originais/exemplo_ruim.jpg}
+        \caption{Imagem Original - Exemplo Ruim}
+        \label{fig:original_ruim}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[b]{0.49\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{figs/binarizados/exemplo_ruim.png}
+        \caption{Imagem Processada - Exemplo Ruim}
+        \label{fig:processada_ruim}
+    \end{subfigure}
+    
+\end{figure}
+
+\section{Discussão dos Resultados}
+\label{sec:discussao}
+
+A análise dos resultados está fundamentada na Figura \ref{fig:comparacao_pipeline}, que apresenta a comparação visual entre as imagens originais e seus respectivos resultados após a aplicação da pipeline de processamento e binarização. A discussão a seguir está estruturada de acordo com os três cenários de qualidade da imagem.
+
+\subsection{Cenário 1: Exemplo de Alta Qualidade (Exemplo Bom)}
+\label{subsec:bom}
+
+O par de imagens do \textbf{Exemplo Bom} (referentes às Figuras \ref{fig:original_bom} e \ref{fig:processada_bom}) representa a classe de imagens ideais para o método morfológico. Caracteriza-se por uma \textbf{baixa ou nula sobreposição} celular e um espaçamento consistente entre os componentes.
+
+\begin{itemize}
+    \item \textbf{Desempenho da Segmentação:} Neste cenário, o processo de limiarização e as operações morfológicas iniciais conseguem isolar os componentes com alta fidelidade.
+    \item \textbf{Resultado da Contagem:} O espaçamento entre as células facilita a correta distinção pelo algoritmo de \textbf{Componentes Conectados} (\texttt{cv2.connectedComponents}), resultando em uma margem de erro mínima e estimativas de contagem altamente precisas.
+\end{itemize}
+
+\subsection{Cenário 2: Exemplo de Qualidade Média (Exemplo Médio)}
+\label{subsec:medio}
+
+O par de imagens do \textbf{Exemplo Médio} (referentes às Figuras \ref{fig:original_medio} e \ref{fig:processada_medio}) ilustra um cenário com **relativo espaçamento**, mas com a presença de alguma \textbf{sobreposição parcial} entre as células.
+
+\begin{itemize}
+    \item \textbf{Desafios Morfológicos:} A sobreposição gerou instâncias de componentes conectados. Nesses casos, a eficácia das \textbf{operações morfológicas} (como a Erosão e Abertura) foi testada, sendo por vezes insuficiente para separar completamente as células fusionadas.
+    \item \textbf{Margem de Erro:} A falha na separação dessas células adjacentes resultou em uma \textbf{subcontagem}, onde múltiplos objetos foram identificados como um único componente. Esta classe de imagens apresentou uma margem de erro maior, diretamente correlacionada à ineficiência das operações em desfazer todas as uniões.
+\end{itemize}
+
+\subsection{Cenário 3: Exemplo de Baixa Qualidade (Exemplo Ruim)}
+\label{subsec:ruim}
+
+Esta classe (referentes às Figuras \ref{fig:original_ruim} e \ref{fig:processada_ruim}) apresentou o maior desafio, caracterizada por um \textbf{espaçamento reduzido} e uma \textbf{alta taxa de sobreposição} celular.
+
+\begin{itemize}
+    \item \textbf{Degradação dos Componentes:} Embora as operações morfológicas fossem aplicadas para forçar a separação, a intensidade necessária frequentemente levava à \textbf{degradação} ou à destruição parcial das próprias componentes, resultando em artefatos de segmentação.
+    \item \textbf{Impacto na Contagem:} A margem de erro foi significativamente alta neste cenário, estando diretamente ligada à quantidade de componentes que permaneceram erroneamente **conectadas** (subcontagem) ou que foram excessivamente \textbf{degradadas} (perda de informação). Isso demonstra a limitação intrínseca das técnicas morfológicas quando a densidade celular é extrema.
+\end{itemize}
+
+\section{Conclusão}
+O presente trabalho alcançou o objetivo de desenvolver uma \textbf{pipeline } para a \textbf{detecção e contagem de células em lâminas de sangue} utilizando técnicas de processamento digital de imagens, com foco na \textbf{Morfologia Matemática}. A implementação em \texttt{Python} e \texttt{OpenCV} integrou com sucesso etapas de pré-processamento  (CLAHE e Filtro Gaussiano), segmentação por Limiarização de Otsu e o refinamento morfológico, essenciais para isolar os componentes celulares.
+
+O próximo passo lógico do trabalho foca na \textbf{mitigação das limitações} observadas em imagens de baixa qualidade, caracterizadas por alta sobreposição. Para isso, o aprimoramento imediato envolve a exploração de \textbf{novas combinações de elementos estruturantes} (\textit{kernels}) e a aplicação estratégica de sequências de \textbf{operações morfológicas} (como múltiplos ciclos de Erosão e Abertura) a fim de aumentar a capacidade de separação dos componentes e, consequentemente, elevar a eficácia da \textit{pipeline} para uma gama mais ampla de casos.
+
+\section{referencia}
+  \begin{itemize}
+    \item GONZALEZ, R. C.; WOODS, R. E. \textit{Processamento Digital de Imagens}.
+    Pearson, 3ª edição.
+    \item Documentação oficial das bibliotecas: 
+    \url{https://numpy.org/}, 
+    \url{https://docs.opencv.org/}.
+  \end{itemize}
+
+\end{document}
+
